@@ -28,8 +28,8 @@ namespace Eco.Mods.CivicsImpExp.Migrations._10000
             { SmartTax + "SmartTransfer_LegalAction", (MoneyActions + "TransferToCitizen_LegalAction", ConvertTransfer) },
             { SmartTax + "OwedTaxes", (GameValues + "DebtOwed", ConvertOwedTaxes) },
             { SmartTax + "OwedPayments", (GameValues + "DebtOwedTo", ConvertOwedPayments) },
-            { SmartTax + "QueryTaxesIssued", (GameValues + "DebtIssued", part => ConvertIssued(part, "Tax", "FilterTargetAccount", "FilterTaxCode")) },
-            { SmartTax + "QueryPaymentsIssued", (GameValues + "DebtIssued", part => ConvertIssued(part, "Payment", "FilterSourceAccount", "FilterPaymentCode")) },
+            { SmartTax + "QueryTaxesIssued", (GameValues + "ChargedByLaws", part => ConvertIssued(part, "Tax", "FilterTargetAccount", "FilterTaxCode")) },
+            { SmartTax + "QueryPaymentsIssued", (GameValues + "ChargedByLaws", part => ConvertIssued(part, "Payment", "FilterSourceAccount", "FilterPaymentCode")) },
 
             { LawExtensions + "GovernmentAccountHolding", (MoreGameValues + "GovernmentAccountFunds", part => part.Create(("Account", part["Account"]), ("Currency", part["Currency"]))) },
             { LawExtensions + "LayerValueAt", (MoreGameValues + "WorldLayerValue", part => part.Create(("Location", part["Location"]), ("Layer", part["WorldLayer"]))) },
@@ -95,47 +95,50 @@ namespace Eco.Mods.CivicsImpExp.Migrations._10000
         private static JObject ConvertTax(ModPart part)
             => part.CreateAction(
                 ("Targets", part["Target"]),
-                ("Amount", AmountForAll(part)),
+                ("Amount", part["Amount"]),
+                ("AmountIsFor", AmountIsFor(part)),
                 ("Currency", part["Currency"]),
                 ("PayIntoGovernmentAccount", part["TargetBankAccount"]),
                 ("TaxName", part.CodeOrCivicName("TaxCode")),
-                ("DeferCollection", Bool(true)),
+                ("IfUnableToPay", OweTheRest()),
+                ("DeferCollection", part["Suspended"] ?? Bool(false)), // Only a suspended tax waits, for another tax into the same account.
                 ("ReleaseWithAnotherTax", part["Suspended"] ?? Bool(false)),
                 ("Silent", part["Silent"] ?? Bool(false)));
 
         private static JObject ConvertPay(ModPart part)
             => part.CreateAction(
                 ("Recipients", part["Target"]),
-                ("Amount", AmountForAll(part)),
+                ("Amount", part["Amount"]),
+                ("AmountIsFor", AmountIsFor(part)),
                 ("Currency", part["Currency"]),
                 ("PayFromGovernmentAccount", part["SourceBankAccount"]),
+                ("OnlyFromThisAccount", Bool(true)), // The mod kept a payment owed until its account had money again.
                 ("TaxName", part.CodeOrCivicName("PaymentCode")),
-                ("DeferCollection", Bool(true)),
+                ("IfUnableToPay", OweTheRest()),
                 ("Silent", part["Silent"] ?? Bool(false)));
 
         private static JObject ConvertRebate(ModPart part)
             => part.CreateAction(
                 ("Targets", part["Target"]),
-                ("Amount", AmountForAll(part)),
+                ("Amount", part["Amount"]),
+                ("AmountIsFor", AmountIsFor(part)),
                 ("Currency", part["Currency"]),
                 ("GovernmentAccount", part["TargetBankAccount"]),
                 ("TaxName", part.CodeOrCivicName("RebateCode")),
                 ("Silent", part["Silent"] ?? Bool(false)));
 
         private static JObject ConvertTransfer(ModPart part)
-        {
-            if (!IsOneCitizen(part["Target"])) { part.Note("a Smart Transfer takes from a group. 'Transfer to Citizen' splits the amount among its members"); }
-            return part.CreateAction(
+            => part.CreateAction(
                 ("Payers", part["Target"]),
                 ("Recipients", part["Recipient"]),
                 ("Amount", part["Amount"]),
+                ("AmountIsFor", AmountIsFor(part)),
                 ("Currency", part["Currency"]),
                 ("TaxName", part.CodeOrCivicName("TransferCode")),
-                ("DeferCollection", Bool(true)),
+                ("IfUnableToPay", OweTheRest()),
                 ("Silent", part["Silent"] ?? Bool(false)));
-        }
 
-        // Taxes the mod issued counted at once, native deferred ones only once they are collected: count both.
+        // Taxes the mod issued counted at once, native suspended ones only once they are collected: count both.
         private static JObject ConvertOwedTaxes(ModPart part)
         {
             if (part.Flag("ConsiderRebates") != true) { part.Note("'Owed Taxes' could leave rebates out. 'Debt Owed' always has tax credits taken off"); }
@@ -156,6 +159,7 @@ namespace Eco.Mods.CivicsImpExp.Migrations._10000
 
         private static JObject ConvertIssued(ModPart part, string kind, string accountKey, string codeKey)
         {
+            if (kind == "Tax" && part[accountKey] == null) { part.Note("'Query Taxes Issued' without an account also counted transfers. 'Charged or Paid by Laws' only counts taxes here"); }
             var (hours, rangeType) = TimeRange(part);
             return part.Create(
                 ("Kind", kind),
@@ -187,16 +191,8 @@ namespace Eco.Mods.CivicsImpExp.Migrations._10000
             return (0f, CountBack);
         }
 
-        /// <summary>The mod charged or paid every member of a group the full amount, the game splits it among them.</summary>
-        private static JToken AmountForAll(ModPart part)
-        {
-            var target = part["Target"];
-            if (IsOneCitizen(target)) { return part["Amount"]; }
-            return Value(GameValues + "Arithmetic",
-                ("LeftNumber", part["Amount"]),
-                ("Operation", "Multiply"),
-                ("RightNumber", Value(MoreGameValues + "CitizenCount", ("Citizens", target))));
-        }
+        /// <summary>The mod charged or paid every member of a group the full amount, the game splits it unless told otherwise.</summary>
+        private static JToken AmountIsFor(ModPart part) => IsOneCitizen(part["Target"]) ? "TheWholeGroup" : "EachCitizen";
 
         // Smart Tax's targets from the trigger are citizens, and the Companies mod's aliases stand for one citizen or company each.
         private static bool IsOneCitizen(JToken target)
@@ -256,6 +252,8 @@ namespace Eco.Mods.CivicsImpExp.Migrations._10000
         private static JObject Number(float number) => new(new JProperty("type", "GameValueWrapper"), new JProperty("value", number));
 
         private static JObject Bool(bool value) => Value(GameValues + (value ? "Yes" : "No"));
+
+        private static JObject OweTheRest() => Value(GameValues + "OweTheRest");
 
         private static bool IsType(JToken token, string type) => token is JObject obj && obj.Value<string>("type") == type;
 

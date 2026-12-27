@@ -106,6 +106,9 @@ Eco 1.0 has its own debt system and game values that replace the Smart Tax and L
 
 The import reports how many parts were converted, with a "Please check" line for everything that has no exact counterpart. Parts the game has no counterpart for, like Give Item, Power Consumed and Power Generated, are left as they are, so civics using them can't be imported without the mod. Nothing is converted on servers that still have the mods installed.
 
+### Older Tax, Pay and Transfer to Account
+'Prevent if unable to pay' of the game's own Tax, Pay and Transfer to Account is now 'If unable to pay'. The import sets it to do the same as before: Yes prevents the action, No takes what is there and a condition picks between the two.
+
 ### Missing Items
 Items and species the server doesn't have are removed from the lists in a civic, which the import reports. A list with nothing else in it is left as it is and reported too, because an empty list would match everything.
 

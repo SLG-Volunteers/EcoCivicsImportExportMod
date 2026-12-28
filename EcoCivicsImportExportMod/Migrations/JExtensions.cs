@@ -21,6 +21,7 @@ namespace Eco.Mods.CivicsImpExp.Migrations
                     {
                         if (element is JObject elementObj)
                         {
+                            yield return elementObj;
                             foreach (var x in GetNestedObjects(elementObj)) { yield return x; }
                         }
                     }

@@ -16,6 +16,7 @@ namespace Eco.Mods.CivicsImpExp.Migrations
         private static IEnumerable<ICivicsImpExpMigratorV1> InternalMigrators
             => typeof(ICivicsImpExpMigratorV1).ConcreteTypesWithInterface()
                 .Except(new Type[] { typeof(MigratorV1), typeof(ExternalMigratorV1) })
+                .OrderBy(t => t.Namespace.Length).ThenBy(t => t.FullName, StringComparer.Ordinal) // Oldest game version first: later ones build on the names earlier ones give.
                 .Select(t => Activator.CreateInstance(t) as ICivicsImpExpMigratorV1);
 
         private static IEnumerable<ICivicsImpExpMigratorV1> ExternalMigrators
@@ -25,7 +26,7 @@ namespace Eco.Mods.CivicsImpExp.Migrations
                 .Where(t => t.GetInterface("ICivicsImpExpMigratorV1") != null && !t.IsAssignableTo(typeof(ICivicsImpExpMigratorV1)))
                 .Select(t => new ExternalMigratorV1(Activator.CreateInstance(t)));
 
-        private readonly IEnumerable<ICivicsImpExpMigratorV1> allMigrators = ExternalMigrators.Concat(InternalMigrators);
+        private readonly IEnumerable<ICivicsImpExpMigratorV1> allMigrators = ExternalMigrators.Concat(InternalMigrators).ToArray();
 
         public bool ShouldMigrate(JObject obj)
         {

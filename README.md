@@ -97,6 +97,21 @@ e.g. `/civics bundleinfo my-bundle.json`
 
 The bundle info command will work on single civics too, as they are just considered a bundle with one civic contained within.
 
+### Importing Civics made with Smart Tax or Law Extensions
+Eco 1.0 has its own debt system and game values that replace the Smart Tax and Law Extensions mods. When a mod is no longer on the server, the import converts its parts to the game's own ones:
+
+- Smart Tax, Smart Pay, Smart Rebate and Smart Transfer become Tax, Pay, Tax Credit and Transfer to Citizen. Taxes, payments and transfers are deferred, and the law's name is used when there was no code. The mod charged every member of a group the full amount while the game splits it, so amounts for groups are multiplied by the number of citizens.
+- Owed Taxes, Owed Payments, Query Taxes Issued and Query Payments Issued become Debt Owed, Debt Owed To and Debt Issued.
+- The game values of Law Extensions become the game's own ones.
+
+The import reports how many parts were converted, with a "Please check" line for everything that has no exact counterpart. Parts the game has no counterpart for, like Give Item, Power Consumed and Power Generated, are left as they are, so civics using them can't be imported without the mod. Nothing is converted on servers that still have the mods installed.
+
+### Older Tax, Pay and Transfer to Account
+'Prevent if unable to pay' of the game's own Tax, Pay and Transfer to Account is now 'If unable to pay'. The import sets it to do the same as before: Yes prevents the action, No takes what is there and a condition picks between the two.
+
+### Missing Items
+Items and species the server doesn't have are removed from the lists in a civic, which the import reports. A list with nothing else in it is left as it is and reported too, because an empty list would match everything.
+
 ### Bundler Tool
 The bundler tool allows civics that have been previously exported by the plugin to be grouped together into a single bundle, ready to be imported by the plugin in one go. It has a simple UI and only works on Windows.
 

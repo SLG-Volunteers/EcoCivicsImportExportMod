@@ -42,7 +42,7 @@ namespace Eco.Mods.CivicsImpExp.Migrations._10000
             { LawExtensions + "Nutrition", (MoreGameValues + "NutrientLevel", ConvertNutrition) },
             { LawExtensions + "DistanceToClosestWorldObject", (MoreGameValues + "DistanceToNearestObject", part => ConvertDistance(part, "Objects", "ObjectType")) },
             { LawExtensions + "DistanceToClosestPlant", (MoreGameValues + "DistanceToNearestPlant", part => ConvertDistance(part, "Species", "PlantType")) },
-            { LawExtensions + "TurnOnMachines_LegalAction", ("WhiteTiger.TurnOnMachines_LegalAction", part => part.CreateAction(("Target", part["Target"]), ("ByPlayer", part["ByPlayer"]), ("ByLaw", part["ByLaw"]))) },
+            { LawExtensions + "TurnOnMachines_LegalAction", ("Tweaks.TurnOnMachines_LegalAction", part => part.CreateAction(("Target", part["Target"]), ("ByPlayer", part["ByPlayer"]), ("ByLaw", part["ByLaw"]))) },
         };
 
         private readonly Func<string, bool> typeExists;

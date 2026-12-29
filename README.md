@@ -100,8 +100,8 @@ The bundle info command will work on single civics too, as they are just conside
 ### Importing Civics made with Smart Tax or Law Extensions
 Eco 1.0 has its own debt system and game values that replace the Smart Tax and Law Extensions mods. When a mod is no longer on the server, the import converts its parts to the game's own ones:
 
-- Smart Tax, Smart Pay, Smart Rebate and Smart Transfer become Tax, Pay, Tax Credit and Transfer to Citizen. Taxes, payments and transfers are deferred, and the law's name is used when there was no code. The mod charged every member of a group the full amount while the game splits it, so amounts for groups are multiplied by the number of citizens.
-- Owed Taxes, Owed Payments, Query Taxes Issued and Query Payments Issued become Debt Owed, Debt Owed To and Debt Issued.
+- Smart Tax, Smart Pay, Smart Rebate and Smart Transfer become Tax, Pay, Tax Credit and Transfer to Citizen. The money moves at once and what can't be paid is owed. Payments only come from the account named in the law and wait until it has money again. Only suspended taxes still wait for another tax into the same account. The law's name is used when there was no code. The mod gave or charged every member of a group the full amount, so amounts for groups are set to be for each citizen.
+- Owed Taxes, Owed Payments, Query Taxes Issued and Query Payments Issued become Debt Owed, Debt Owed To and Charged or Paid by Laws.
 - The game values of Law Extensions become the game's own ones.
 
 The import reports how many parts were converted, with a "Please check" line for everything that has no exact counterpart. Parts the game has no counterpart for, like Give Item, Power Consumed and Power Generated, are left as they are, so civics using them can't be imported without the mod. Nothing is converted on servers that still have the mods installed.
